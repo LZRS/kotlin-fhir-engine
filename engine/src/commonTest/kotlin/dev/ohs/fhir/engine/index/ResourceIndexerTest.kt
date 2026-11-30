@@ -337,6 +337,27 @@ class ResourceIndexerTest {
   }
 
   @Test
+  fun index_dateTime_period_endWithMilliseconds() {
+    val startIso = "2020-01-01T10:00:00Z"
+    val endIso = "2020-01-01T11:00:00.456Z"
+    val observation =
+      Observation(
+        id = "non-null-ID",
+        status = Enumeration(value = Observation.ObservationStatus.Final),
+        code = CodeableConcept(),
+        effective =
+          Observation.Effective.Period(
+            Period(start = fhirDateTime(startIso), end = fhirDateTime(endIso)),
+          ),
+      )
+    val resourceIndices = resourceIndexer.index(observation)
+    assertContains(
+      resourceIndices.dateTimeIndices,
+      DateTimeIndex("date", "Observation.effective", epochMillis(startIso), epochMillis(endIso)),
+    )
+  }
+
+  @Test
   fun index_dateTime_period_noStart() {
     val endIso = "2001-10-01T21:39:09+05:30"
     val observation =
@@ -390,6 +411,28 @@ class ResourceIndexerTest {
     assertContains(
       resourceIndices.dateTimeIndices,
       DateTimeIndex("date", "Observation.effective", expectedStart, expectedEnd),
+    )
+  }
+
+  @Test
+  fun index_dateTime_timing_lastEventWithMilliseconds() {
+    val isoList = listOf("2001-11-05T21:53:10+09:00", "2003-10-24T18:30:40.250+09:00")
+    val observation =
+      Observation(
+        id = "non-null-ID",
+        status = Enumeration(value = Observation.ObservationStatus.Final),
+        code = CodeableConcept(),
+        effective = Observation.Effective.Timing(Timing(event = isoList.map { fhirDateTime(it) })),
+      )
+    val resourceIndices = resourceIndexer.index(observation)
+    assertContains(
+      resourceIndices.dateTimeIndices,
+      DateTimeIndex(
+        "date",
+        "Observation.effective",
+        epochMillis(isoList[0]),
+        epochMillis(isoList[1]),
+      ),
     )
   }
 

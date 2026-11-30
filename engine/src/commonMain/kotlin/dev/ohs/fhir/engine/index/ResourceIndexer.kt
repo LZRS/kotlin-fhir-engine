@@ -579,11 +579,13 @@ internal class ResourceIndexer(
             .toInstant(TimeZone.UTC)
             .toEpochMilliseconds() - 1
         }
-        is FhirDateTime.DateTime ->
-          // kotlin-fhir's DateTime variant doesn't expose precision separately. Treat as
-          // second-precision (matches the typical FHIR profile and HAPI's `add(value, 1).time -
-          // 1`).
-          dt.dateTime.toInstant(dt.utcOffset).plus(1, DateTimeUnit.SECOND).toEpochMilliseconds() - 1
+        is FhirDateTime.DateTime -> {
+          // kotlin-fhir's DateTime variant doesn't expose precision separately. A value with
+          // fractional seconds is millisecond precision, otherwise second precision, as in
+          // android-fhir's `precision.add(value, 1).time - 1`.
+          val start = dt.dateTime.toInstant(dt.utcOffset).toEpochMilliseconds()
+          if (dt.dateTime.nanosecond / 1_000_000 == 0) start + 1_000 - 1 else start
+        }
       }
 
     fun createLastUpdatedIndex(resourceType: ResourceType, instant: Instant): DateTimeIndex {
